@@ -227,6 +227,30 @@ def parse_shares(raw):
     return shares, errors
 
 
+ADULT_PREFIXES = ("adult:", "성인:")
+
+
+def parse_share_slot(library, link):
+    """설정의 '공유 N' 칸 한 쌍. library: 라이브러리 ID 또는 이름 (성인 서재는 앞에 'adult:' 또는 '성인:').
+    반환: (None, None) 둘 다 비었음 / (None, 오류문) / ({"db_type", "library", "folder_id"}, None)
+    library는 숫자면 int, 아니면 이름 문자열 (이름은 플러그인이 DB에서 찾는다)."""
+    lib = str(library or "").strip()
+    link = str(link or "").strip()
+    if not lib and not link:
+        return None, None
+    db_type = "general"
+    for prefix in ADULT_PREFIXES:
+        if lib.lower().startswith(prefix):
+            db_type, lib = "adult", lib[len(prefix):].strip()
+            break
+    if not lib:
+        return None, "라이브러리를 적으세요"
+    fid = folder_id(link)
+    if not fid:
+        return None, "구글 드라이브 폴더 공유 링크가 아닙니다" if link else "공유 링크를 적으세요"
+    return {"db_type": db_type, "library": int(lib) if lib.isdigit() else lib, "folder_id": fid}, None
+
+
 # ── 중계 서버 ──
 class RelayError(Exception):
     def __init__(self, message, status=0):

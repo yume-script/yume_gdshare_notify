@@ -56,15 +56,18 @@
     const box = $('[data-role="shares"]');
     box.replaceChildren();
     if (!data.publish) box.appendChild(el('p', 'gdsn-warn', '올리기가 꺼져 있습니다 (설정에서 켜야 스캔 때 자동으로 알립니다).'));
-    (data.share_errors || []).forEach((line) => box.appendChild(el('p', 'gdsn-warn', `읽지 못한 줄: ${line}`)));
+    (data.share_errors || []).forEach((line) => box.appendChild(el('p', 'gdsn-warn', `설정 확인: ${line}`)));
     if (!data.shares.length) {
-      box.appendChild(el('p', 'gdsn-empty', '알리는 공유가 없습니다. 설정의 "공유 라이브러리 목록"에 라이브러리ID|공유링크를 적으세요.'));
-      return;
+      box.appendChild(el('p', 'gdsn-empty', '알리는 공유가 없습니다. 설정 > 플러그인의 "공유 1"부터 내 라이브러리와 공유 링크를 적으세요.'));
     }
+    renderLibraries(box, data.libraries || []);
+    if (!data.shares.length) return;
     data.shares.forEach((s, idx) => {
       const row = el('div', 'gdsn-row');
       const left = el('div');
-      left.appendChild(el('div', 'gdsn-name', `${DB_LABEL[s.db_type] || s.db_type} 라이브러리 #${s.library_id}`));
+      const lib = (data.libraries || []).find((x) => x.db_type === s.db_type && x.id === s.library_id);
+      const name = lib ? `${lib.name} (#${s.library_id})` : `라이브러리 #${s.library_id} - 내 서재에 없음`;
+      left.appendChild(el('div', 'gdsn-name', `${s.label ? s.label + ' · ' : ''}${DB_LABEL[s.db_type] || s.db_type} ${name}`));
       left.appendChild(el('div', 'gdsn-meta', `폴더 …${s.folder_tail}` +
         (s.subscribers !== undefined && s.subscribers !== null ? ` · 받는 서재 ${s.subscribers}곳 (최근 7일)` : '')));
       row.appendChild(left);
@@ -81,6 +84,18 @@
       row.appendChild(btn);
       box.appendChild(row);
     });
+  }
+
+  // 설정 칸에 적을 라이브러리 ID 안내 (접어 둔다)
+  function renderLibraries(box, libs) {
+    if (!libs.length) return;
+    const det = el('details', 'gdsn-libs');
+    det.appendChild(el('summary', null, '내 라이브러리 ID 보기 (설정 칸에 ID나 이름을 적습니다)'));
+    const ul = el('ul');
+    libs.forEach((x) => ul.appendChild(el('li', null,
+      `${x.db_type === 'adult' ? '성인:' : ''}${x.id} - ${x.name}`)));
+    det.appendChild(ul);
+    box.appendChild(det);
   }
 
   function renderLog(sel, items, fmt) {

@@ -3,7 +3,7 @@
 yume_gdshare_notify - 구글 드라이브 공유 링크 새 책 알림·자동 스캔 (BookOasis 플러그인)
 
 하는 일
-- 올리는 사람: 내 라이브러리(설정 SHARES에 '라이브러리ID|공유링크'로 적은 것)에서 스캔이 새 책을 찾으면
+- 올리는 사람: 내 라이브러리(설정의 '공유 N' 칸에 라이브러리와 공유 링크를 짝지어 적은 것)에서 스캔이 새 책을 찾으면
   (on_scan_new_books_detected) 중계 서버(plugin_data_relay)에 "새 책 N권" 소식을 올린다.
 - 받는 사람: 내 서재의 '구글 드라이브 공유 링크' 라이브러리를 모아, 몇 분마다 중계 서버에서 그 링크의 새 소식을
   찾고, 있으면 그 라이브러리를 스캔 대기열에 넣는다. 스캔이 공유 폴더를 다시 읽어 새 책을 등록하고,
@@ -44,6 +44,7 @@ LOG_KEEP = 40
 KEEP_OWN_EVENTS = 5        # 공유마다 중계 서버에 남겨 둘 내 소식 수 (오래된 것은 지운다)
 SUB_REFRESH_SEC = 86400    # '받고 있음' 표시를 다시 남기는 간격
 LOOP_TICK = 30
+SHARE_SLOTS = 5          # 설정 화면의 '공유 N' 칸 수 (config_schema의 SHARE_N_* 칸과 맞출 것)
 
 
 def _now_text(ts=None):
@@ -55,7 +56,7 @@ class YumeGdshareNotifyProvider(BaseMetadataProvider):
     name = "구드공 새 책 알림"
     description = ("내 구글 드라이브 공유 라이브러리에 새 책이 오르면, 그 링크로 라이브러리를 만든 사람들의 서재에 "
                    "알리고 자동으로 스캔합니다 (bo-plugin-relay 중계).")
-    version = "1.0.1"
+    version = "1.1.0"
     author = "yume-script"
     is_searchable = False
     admin_only = True   # 스캔을 일으키고 라이브러리 경로를 다루므로 관리자에게만
@@ -83,9 +84,21 @@ class YumeGdshareNotifyProvider(BaseMetadataProvider):
         {"key": "MIN_SCAN_GAP_MINUTES", "label": "받기: 같은 라이브러리 스캔 최소 간격(분)", "type": "number",
          "default": 30, "description": "소식이 잦아도 이 간격보다 자주 스캔하지 않습니다 (밀린 소식은 간격이 지나면 반영)."},
         {"key": "PUBLISH_ENABLED", "label": "올리기: 내 공유 라이브러리 새 책 알리기", "type": "checkbox", "default": False},
-        {"key": "SHARES", "label": "올리기: 공유 라이브러리 목록", "type": "text", "default": "",
-         "description": "'라이브러리ID|구글 드라이브 공유 링크'를 ; 로 여러 개. 성인 서재는 'adult:ID|링크'. "
-                        "그 라이브러리 스캔에서 새 책이 나오면 링크를 받은 사람들에게 알립니다."},
+        {"key": "SHARE_1_LIBRARY", "label": "올리기: 공유 1 - 내 라이브러리", "type": "text", "default": "",
+         "description": "내 서재의 라이브러리 ID 또는 이름. 성인 서재는 앞에 '성인:' (예: 12, 웹소설, 성인:3). "
+                        "ID는 사이드바 '구드공 새 책 알림' 화면에서 볼 수 있습니다."},
+        {"key": "SHARE_1_LINK", "label": "올리기: 공유 1 - 남에게 준 공유 링크", "type": "text", "default": "",
+         "description": "구글 드라이브 폴더 공유 링크 (https://drive.google.com/drive/folders/...)"},
+        {"key": "SHARE_2_LIBRARY", "label": "올리기: 공유 2 - 내 라이브러리", "type": "text", "default": ""},
+        {"key": "SHARE_2_LINK", "label": "올리기: 공유 2 - 남에게 준 공유 링크", "type": "text", "default": ""},
+        {"key": "SHARE_3_LIBRARY", "label": "올리기: 공유 3 - 내 라이브러리", "type": "text", "default": ""},
+        {"key": "SHARE_3_LINK", "label": "올리기: 공유 3 - 남에게 준 공유 링크", "type": "text", "default": ""},
+        {"key": "SHARE_4_LIBRARY", "label": "올리기: 공유 4 - 내 라이브러리", "type": "text", "default": ""},
+        {"key": "SHARE_4_LINK", "label": "올리기: 공유 4 - 남에게 준 공유 링크", "type": "text", "default": ""},
+        {"key": "SHARE_5_LIBRARY", "label": "올리기: 공유 5 - 내 라이브러리", "type": "text", "default": ""},
+        {"key": "SHARE_5_LINK", "label": "올리기: 공유 5 - 남에게 준 공유 링크", "type": "text", "default": ""},
+        {"key": "SHARES", "label": "올리기: 공유 더 넣기 (6개 이상일 때만)", "type": "text", "default": "",
+         "description": "위 칸으로 모자랄 때만. '라이브러리ID|공유링크'를 ; 로 여러 개, 성인 서재는 'adult:ID|링크'."},
         {"key": "WEBHOOK_NOTIFY", "label": "받았을 때 웹훅으로도 알리기", "type": "checkbox", "default": False,
          "description": "설정의 웹훅 대상(텔레그램·디스코드 등)으로 plugin.yume_gdshare_notify.received 이벤트를 보냅니다."},
     ]
@@ -116,7 +129,7 @@ class YumeGdshareNotifyProvider(BaseMetadataProvider):
             except (TypeError, ValueError):
                 return default
 
-        shares, errors = gdsn.parse_shares(cfg.get("SHARES"))
+        shares, errors = self._shares_from_config(cfg)
         return {
             "relay_url": str(cfg.get("RELAY_URL") or "").strip() or gdsn.DEFAULT_RELAY_URL,
             "subscribe": as_bool(cfg.get("SUBSCRIBE_ENABLED"), True),
@@ -126,6 +139,41 @@ class YumeGdshareNotifyProvider(BaseMetadataProvider):
             "shares": shares, "share_errors": errors,
             "webhook": as_bool(cfg.get("WEBHOOK_NOTIFY"), False),
         }
+
+    def _shares_from_config(self, cfg):
+        """설정의 '공유 1~N' 칸 + 예전 형식(SHARES) -> ([{"db_type", "library_id", "folder_id", "line"}], [오류])"""
+        shares, errors, libs = [], [], None
+        for n in range(1, SHARE_SLOTS + 1):
+            label = "공유 %d" % n
+            share, err = gdsn.parse_share_slot(cfg.get("SHARE_%d_LIBRARY" % n), cfg.get("SHARE_%d_LINK" % n))
+            if err:
+                errors.append("%s: %s" % (label, err))
+            if not share:
+                continue
+            lib = share["library"]
+            if not isinstance(lib, int):   # 이름 -> ID
+                if libs is None:
+                    libs = self._my_libraries()
+                found = [x["id"] for x in libs if x["db_type"] == share["db_type"] and x["name"] == lib]
+                if len(found) != 1:
+                    errors.append("%s: 라이브러리 '%s'%s" % (label, lib, "가 여럿입니다 - ID로 적으세요" if found
+                                                            else "를 찾지 못했습니다"))
+                    continue
+                lib = found[0]
+            shares.append({"db_type": share["db_type"], "library_id": lib, "folder_id": share["folder_id"],
+                           "line": label})
+        more, more_errors = gdsn.parse_shares(cfg.get("SHARES"))
+        return shares + more, errors + more_errors
+
+    def _my_libraries(self):
+        out = []
+        for db_type in DB_TYPES:
+            try:
+                rows = self.get_db_gateway(db_type).fetch_all("SELECT id, name FROM libraries ORDER BY id") or []
+            except Exception:  # noqa: BLE001
+                continue
+            out += [{"db_type": db_type, "id": int(r["id"]), "name": r["name"]} for r in rows]
+        return out
 
     def _get_json(self, key, default):
         try:
@@ -410,7 +458,7 @@ class YumeGdshareNotifyProvider(BaseMetadataProvider):
         relay = None
         for s in cfg["shares"]:
             item = {"db_type": s["db_type"], "library_id": s["library_id"], "folder_tail": s["folder_id"][-6:],
-                    "subscribers": None}
+                    "label": s.get("line") or "", "subscribers": None}
             try:   # 받는 서재 수 - 화면을 열 때 중계 서버에서 센다
                 relay = relay or self._relay(cfg)
                 item["subscribers"] = gdsn.subscriber_count(
@@ -422,7 +470,7 @@ class YumeGdshareNotifyProvider(BaseMetadataProvider):
         return {"success": True, "relay_url": cfg["relay_url"], "subscribe": cfg["subscribe"],
                 "publish": cfg["publish"], "poll_min": cfg["poll_min"], "gap_min": cfg["gap_min"],
                 "user_id": self._identity()["user_id"], "subscriptions": out_subs, "shares": shares,
-                "share_errors": cfg["share_errors"], "last_poll": _now_text(last_poll) if last_poll else "",
+                "share_errors": cfg["share_errors"], "libraries": self._my_libraries(), "last_poll": _now_text(last_poll) if last_poll else "",
                 "last_error": state.get("last_error") or "", "received_log": state.get("log") or [],
                 "publish_log": pub.get("log") or []}
 

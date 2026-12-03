@@ -24,3 +24,6 @@
 .gdsn-logs li { padding: 4px 0; border-top: 1px solid var(--border-color, rgba(128,128,128,.12)); }
 .gdsn-foot { opacity: .55; font-size: var(--app-fs-xs, .8rem); margin-top: 10px; }
 @media (max-width: 720px) { .gdsn-logs { grid-template-columns: 1fr; } }
+.gdsn-libs { margin: 0.4rem 0 0.8rem; font-size: 0.82rem; color: var(--app-text-muted, #94a3b8); }
+.gdsn-libs summary { cursor: pointer; }
+.gdsn-libs ul { margin: 0.4rem 0 0; padding-left: 1.2rem; }

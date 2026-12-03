@@ -205,6 +205,16 @@ class GdsnTest(unittest.TestCase):
                          (None, None))
         self.assertEqual(gdsn.max_record_id(recs), 7)
 
+    def test_parse_share_slot(self):
+        self.assertEqual(gdsn.parse_share_slot("", ""), (None, None))
+        self.assertEqual(gdsn.parse_share_slot(" 12 ", LINK)[0]["library"], 12)
+        share, _ = gdsn.parse_share_slot("성인: 3", LINK)
+        self.assertEqual((share["db_type"], share["library"]), ("adult", 3))
+        self.assertEqual(gdsn.parse_share_slot("adult:웹툰", LINK)[0]["library"], "웹툰")
+        self.assertIsNotNone(gdsn.parse_share_slot("12", "")[1])
+        self.assertIsNotNone(gdsn.parse_share_slot("12", "/mnt/x")[1])
+        self.assertIsNotNone(gdsn.parse_share_slot("", LINK)[1])
+
     def test_parse_shares(self):
         shares, errors = gdsn.parse_shares("12|%s ; adult:7|%s ; 3|/mnt/x ; nope" % (LINK, LINK))
         self.assertEqual([(s["db_type"], s["library_id"]) for s in shares], [("general", 12), ("adult", 7)])
@@ -233,7 +243,8 @@ class PluginFlowTest(unittest.TestCase):
         self.a_db = {"general": FakeGateway(), "adult": FakeGateway()}
         self.b_db = {"general": FakeGateway(), "adult": FakeGateway()}
         self.a_db["general"].settings["PLUGIN_CONFIG_yume_gdshare_notify"] = json.dumps(
-            {"PUBLISH_ENABLED": True, "SHARES": "12|%s" % LINK, "SUBSCRIBE_ENABLED": False})
+            {"PUBLISH_ENABLED": True, "SHARE_1_LIBRARY": "12", "SHARE_1_LINK": LINK, "SUBSCRIBE_ENABLED": False})
+        self.a_db["general"].libraries = [{"id": 12, "name": "내 웹소설", "physical_path": "/mnt/novel"}]
         self.b_db["general"].settings["PLUGIN_CONFIG_yume_gdshare_notify"] = json.dumps(
             {"SUBSCRIBE_ENABLED": True, "MIN_SCAN_GAP_MINUTES": 30, "WEBHOOK_NOTIFY": True})
         self.b_db["general"].libraries = [{"id": 5, "name": "친구 서재", "physical_path": LINK},
@@ -317,6 +328,29 @@ class PluginFlowTest(unittest.TestCase):
         self.assertIn("relay_unreachable", PROBLEMS)
         self.assertEqual(self._scan_detected()["sent"], 0)          # 승인 전에는 올리기도 실패 (스캔은 막지 않음)
         self.assertIn("publish_failed", PROBLEMS)
+
+    def test_share_slots(self):
+        self._use("a")
+        other = "https://drive.google.com/drive/folders/1BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+        self.a_db["general"].libraries.append({"id": 13, "name": "같은이름", "physical_path": "/a"})
+        self.a_db["general"].libraries.append({"id": 14, "name": "같은이름", "physical_path": "/b"})
+        self.a_db["adult"].libraries = [{"id": 3, "name": "성인 서재", "physical_path": "/c"}]
+        self.a_db["general"].settings["PLUGIN_CONFIG_yume_gdshare_notify"] = json.dumps({
+            "PUBLISH_ENABLED": True,
+            "SHARE_1_LIBRARY": "내 웹소설", "SHARE_1_LINK": LINK,      # 이름 -> 12
+            "SHARE_2_LIBRARY": "성인:3", "SHARE_2_LINK": other,
+            "SHARE_3_LIBRARY": "같은이름", "SHARE_3_LINK": other,      # 이름이 둘 -> 오류
+            "SHARE_4_LIBRARY": "없는 서재", "SHARE_4_LINK": other,     # 없음 -> 오류
+            "SHARE_5_LIBRARY": "9",                                    # 링크 없음 -> 오류
+            "SHARES": "20|%s" % other})                                # 예전 형식도 같이
+        cfg = self.a._cfg()
+        self.assertEqual([(s["db_type"], s["library_id"], s["line"]) for s in cfg["shares"]],
+                         [("general", 12, "공유 1"), ("adult", 3, "공유 2"), ("general", 20, "20|%s" % other)])
+        self.assertEqual(len(cfg["share_errors"]), 3)
+        self.assertTrue(all(e.startswith("공유 ") for e in cfg["share_errors"]))
+        res = self.a.on_scan_new_books_detected("adult", {"library_id": 3, "db_type": "adult",
+                                                          "library_name": "성인 서재", "new_books_count": 1})
+        self.assertEqual(res.get("sent"), 1)
 
     def test_actions_need_admin(self):
         self._use("b")
