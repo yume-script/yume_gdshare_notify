@@ -1,0 +1,35 @@
+<div class="gdsn">
+  <div class="gdsn-head">
+    <div>
+      <h2 class="gdsn-title"><i class="fa-solid fa-satellite-dish"></i> 구드공 새 책 알림</h2>
+      <p class="gdsn-sub">내 구글 드라이브 공유 라이브러리에 새 책이 오르면, 그 링크로 라이브러리를 만든 사람들의 서재가 알아서 스캔합니다.</p>
+    </div>
+    <div class="gdsn-actions">
+      <button type="button" class="gdsn-btn" data-act="verify"><i class="fa-solid fa-plug"></i> 중계 서버 연결 확인</button>
+      <button type="button" class="gdsn-btn gdsn-primary" data-act="poll_now"><i class="fa-solid fa-rotate"></i> 지금 확인</button>
+    </div>
+  </div>
+  <div class="gdsn-status" data-role="status"></div>
+
+  <section class="gdsn-panel">
+    <h3><i class="fa-solid fa-download"></i> 받는 중인 공유 <small>(내 서재의 구글 드라이브 공유 링크 라이브러리)</small></h3>
+    <div data-role="subs"></div>
+  </section>
+
+  <section class="gdsn-panel">
+    <h3><i class="fa-solid fa-upload"></i> 내가 알리는 공유 <small>(설정 &gt; 플러그인 &gt; 공유 라이브러리 목록)</small></h3>
+    <div data-role="shares"></div>
+  </section>
+
+  <section class="gdsn-panel gdsn-logs">
+    <div>
+      <h3><i class="fa-solid fa-bell"></i> 받은 소식</h3>
+      <ul data-role="received"></ul>
+    </div>
+    <div>
+      <h3><i class="fa-solid fa-paper-plane"></i> 보낸 소식</h3>
+      <ul data-role="published"></ul>
+    </div>
+  </section>
+  <p class="gdsn-foot" data-role="foot"></p>
+</div>
