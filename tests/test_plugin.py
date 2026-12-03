@@ -11,8 +11,7 @@ import time
 import types
 import unittest
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, ROOT)
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # 저장소 루트 = 플러그인 폴더
 
 # ── 가짜 코어 ──
 _base = types.ModuleType("plugins.metadata.base")
@@ -74,6 +73,19 @@ class FakeGateway:
 
 
 FAKE_DB, WEBHOOKS, PROBLEMS = {}, [], {}
+
+# 저장소 루트를 BookOasis가 부르는 이름(plugins.metadata.yume_gdshare_notify)의 패키지로 불러온다
+import importlib.util  # noqa: E402
+for _name in ("plugins", "plugins.metadata"):
+    if _name not in sys.modules:
+        _pkg = types.ModuleType(_name)
+        _pkg.__path__ = []
+        sys.modules[_name] = _pkg
+_spec = importlib.util.spec_from_file_location("plugins.metadata.yume_gdshare_notify", os.path.join(ROOT, "__init__.py"),
+                                               submodule_search_locations=[ROOT])
+_mod = importlib.util.module_from_spec(_spec)
+sys.modules[_spec.name] = _mod
+_spec.loader.exec_module(_mod)
 
 from plugins.metadata.yume_gdshare_notify import gdsn  # noqa: E402
 from plugins.metadata.yume_gdshare_notify.yume_gdshare_notify import YumeGdshareNotifyProvider  # noqa: E402

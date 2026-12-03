@@ -1,17 +1,91 @@
-# yume_gdshare_notify
+# 구드공 새 책 알림 (`yume_gdshare_notify`)
 
-BookOasis 플러그인 **구드공 새 책 알림** - 내 구글 드라이브 공유 링크 라이브러리에 새 책이 오르면,
-그 링크로 라이브러리를 만들어 둔 다른 서재에 알리고 자동으로 스캔하게 합니다.
-기능·설정·보안 설명은 [plugins/metadata/yume_gdshare_notify/README.md](plugins/metadata/yume_gdshare_notify/README.md).
+내 구글 드라이브 공유 링크(구드공)로 만든 라이브러리에 새 책이 오르면, 그 링크로 라이브러리를 만들어 둔 다른
+BookOasis 서재에 알리고 **자동으로 스캔**하게 하는 플러그인입니다. 중계는 [plugin_data_relay](https://github.com/leeyj/BookOasis_stable/tree/main/plugin_data_relay)(`https://bo-plugin-relay.fly.dev`)가 맡습니다.
+
+## 버전 및 호환 정보
+
+| 항목 | 값 |
+|---|---|
+| 플러그인 버전 | `1.0.1` |
+| 플러그인 ID | `yume_gdshare_notify` (= 저장소 이름 = 설치 폴더 이름) |
+| 표시 이름 | 구드공 새 책 알림 |
+| 클래스 | `YumeGdshareNotifyProvider` |
+| 모듈 | `plugins.metadata.yume_gdshare_notify.yume_gdshare_notify` |
+| 유형 | 카테고리 풀페이지 탭(관리자 전용) + 스캔 훅 + 백그라운드 확인 |
+| 외부 의존성 | 없음 (표준 라이브러리만) |
 
 ## 설치
 
-BookOasis의 `plugins/metadata/` 아래에 플러그인 폴더를 그대로 복사하고 BookOasis를 다시 시작한 뒤,
-설정 > 플러그인에서 **구드공 새 책 알림**을 켭니다.
+- **플러그인게시판(plugin_board)**: 목록의 카드에서 [설치], 또는 Git 저장소 URL 설치에
+  `https://github.com/yume-script/yume_gdshare_notify`. 업데이트도 플러그인게시판에서 됩니다(변경 내용은 [HISTORY.md](HISTORY.md)).
+- **직접**: 이 저장소를 BookOasis의 `plugins/metadata/yume_gdshare_notify/`로 받고 BookOasis를 다시 시작합니다.
 
-```bash
-cp -r plugins/metadata/yume_gdshare_notify <BookOasis 폴더>/plugins/metadata/
+  ```bash
+  git clone https://github.com/yume-script/yume_gdshare_notify <BookOasis 폴더>/plugins/metadata/yume_gdshare_notify
+  ```
+
+그 뒤 설정 > 플러그인에서 **구드공 새 책 알림**을 켭니다. 저장소 루트가 곧 플러그인 폴더입니다(plugin_board와 같은 구조).
+
+## 어떻게 동작하나
+
 ```
+[올리는 서재]  내 드라이브에 새 책 → 스캔이 새 책 발견 → 중계 서버에 "새 책 N권" 소식 (암호화·서명)
+[받는 서재]    N분마다 중계 서버 확인 → 내 구드공 라이브러리와 같은 링크의 새 소식 → 그 라이브러리 스캔
+               → 코어 알림센터에 "새 책 N권" (웹훅을 켜면 텔레그램·디스코드로도)
+```
+
+- **구독 신청이 따로 없습니다.** 공유 링크로 라이브러리를 만들어 둔 것이 곧 구독입니다. 플러그인만 켜 두면 됩니다.
+- 처음 보는 공유는 기준점만 잡습니다(설치하자마자 모두 스캔하지 않음). 그 뒤에 온 소식부터 스캔합니다.
+- 같은 라이브러리는 최소 간격(기본 30분)보다 자주 스캔하지 않고, 밀린 소식은 간격이 지나면 반영합니다.
+
+## 설정 (설정 > 플러그인 > 구드공 새 책 알림)
+
+| 칸 | 기본 | 설명 |
+|---|---|---|
+| 중계 서버 주소 | `https://bo-plugin-relay.fly.dev` | 비우면 기본값 |
+| 받기 | 켬 | 내 서재의 구드공 라이브러리 새 책 확인 |
+| 확인 간격(분) | 15 | 5~720 |
+| 스캔 최소 간격(분) | 30 | 같은 라이브러리를 이보다 자주 스캔하지 않음 |
+| 올리기 | 끔 | 내 공유 라이브러리 새 책 알리기 |
+| 공유 라이브러리 목록 | | `라이브러리ID\|공유링크`를 `;`로 여러 개. 성인 서재는 `adult:ID\|링크` |
+| 웹훅으로도 알리기 | 끔 | 설정의 웹훅 대상으로 `plugin.yume_gdshare_notify.received` |
+
+**올리는 사람**은 "공유 라이브러리 목록"에 *내 서재의* 라이브러리 ID와 *남에게 준* 공유 링크를 짝지어 적습니다.
+내 라이브러리가 로컬·rclone 경로여도 됩니다 - 그 라이브러리 스캔에서 새 책이 나오면 그 링크를 받은 서재들에 알립니다.
+
+사이드바 **구드공 새 책 알림** 화면에서 받는 공유·알리는 공유(받는 서재 수)·받은/보낸 소식을 보고,
+[중계 서버 연결 확인] · [지금 확인] · 공유마다 [지금 알리기]를 쓸 수 있습니다. 관리자에게만 보입니다(`admin_only`).
+
+## 보안·개인정보
+
+- **링크 원문은 중계 서버에 올리지 않습니다.** 폴더 ID의 해시(`share_key`)만 올라가고, 링크를 아는 서재만 같은 값을 계산해 찾습니다.
+- **소식 내용(라이브러리 이름·책 제목)은 암호화**합니다. 중계 서버는 필터 없이도 모든 기록을 읽게 해 주므로,
+  폴더 ID에서 나온 키로 암호화(HMAC-SHA256 카운터 모드)해 링크를 아는 서재만 읽습니다.
+- **소식마다 서명**합니다. 중계 서버의 사용자 인증은 믿지 않습니다 - `/api/<plugin>/verify`가 이미 있는 사용자의 토큰을
+  새 값으로 바꿔 주기 때문입니다. 링크를 모르는 사람은 진짜처럼 보이는 소식을 만들 수 없고, 예전 소식을 다시 올리는 것도 걸러냅니다.
+- 링크를 아는 다른 구독자가 가짜 소식을 올려도 생기는 일은 스캔 한 번뿐이며, 스캔 최소 간격이 막습니다.
+- 중계 서버 아이디는 서재마다 무작위(`gdsn_xxxxxxxxxxxx`)로 만들어 BookOasis 계정과 무관합니다.
+
+## 필요한 것·한계
+
+- **받는 서재**: 구드공 라이브러리는 BookOasis에서 아직 클로즈 베타라 `.env`에 `GDRIVE_LINK_BETA=true`가 있어야 합니다
+  (`GDRIVE_API_KEY`가 없으면 큰 폴더의 목록을 다 못 읽을 수 있음 - 코어 경고).
+- **올리는 서재**: 알림은 내 서재 스캔이 새 책을 찾을 때 나갑니다. 정기 스캔을 켜 두거나, 드라이브 변경 감시(BOA 등)가 스캔을 넘겨 주게 하세요.
+- 즉시 알림이 아니라 확인 간격만큼 늦게 압니다.
+- 스캔 등록은 코어 내부 `services.scanner_queue`를 씁니다(`rss_epub_news` 샘플과 같은 방식, 공식 계약 아님).
+  등록에 실패하면 관리자 알림에 문제 카드가 뜹니다.
+
+## 중계 서버 기록 형식 (plugin_data_relay 필드 4개)
+
+| 필드 | 형식 | 내용 |
+|---|---|---|
+| `share_key` | TEXT | sha256("gdsn-share:" + 폴더ID) 앞 40자 |
+| `kind` | TEXT | `event`(새 책 소식) / `sub`(받고 있음, 하루 한 번 갱신·사용자당 공유마다 한 줄) |
+| `payload` | TEXT | `e1:` + base64(nonce + 암호문). 평문은 `{"v":1,"ts":…,"name":…,"count":…,"titles":[…]}` |
+| `sig` | TEXT | HMAC-SHA256(sha256("gdsn-sign:" + 폴더ID), "1\n" + share_key + "\n" + kind + "\n" + payload) |
+
+올리는 쪽은 공유마다 자기 소식을 최근 5개만 남기고 지웁니다.
 
 ## 중계 서버 등록 (개발자가 한 번)
 

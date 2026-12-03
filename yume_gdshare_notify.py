@@ -51,11 +51,11 @@ def _now_text(ts=None):
 
 
 class YumeGdshareNotifyProvider(BaseMetadataProvider):
-    id = gdsn.PLUGIN_ID
+    id = "yume_gdshare_notify"   # 문자열 그대로 (plugin_board 설치 검사가 소스에서 읽는다) - 저장소·폴더 이름과 같게
     name = "구드공 새 책 알림"
     description = ("내 구글 드라이브 공유 라이브러리에 새 책이 오르면, 그 링크로 라이브러리를 만든 사람들의 서재에 "
                    "알리고 자동으로 스캔합니다 (bo-plugin-relay 중계).")
-    version = "1.0.0"
+    version = "1.0.1"
     author = "yume-script"
     is_searchable = False
     admin_only = True   # 스캔을 일으키고 라이브러리 경로를 다루므로 관리자에게만
@@ -66,9 +66,9 @@ class YumeGdshareNotifyProvider(BaseMetadataProvider):
     update_manifest = {
         "enabled": True,
         "provider": "github-raw",
-        "raw_base_url": "https://raw.githubusercontent.com/yume-script/yume_gdshare_notify/main/plugins/metadata/yume_gdshare_notify",
+        "raw_base_url": "https://raw.githubusercontent.com/yume-script/yume_gdshare_notify/main",
         "files": ["yume_gdshare_notify.py", "gdsn.py", "__init__.py", "VERSION", "index.html", "script.js",
-                  "style.css", "README.md"],
+                  "style.css", "README.md", "HISTORY.md"],
         "version_file": "VERSION",
         "version_key": "plugin version",
         "show_sample_update_button": True,
