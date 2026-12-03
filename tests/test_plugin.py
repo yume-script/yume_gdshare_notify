@@ -341,7 +341,7 @@ class PluginFlowTest(unittest.TestCase):
             "SHARE_2_LIBRARY": "성인:3", "SHARE_2_LINK": other,
             "SHARE_3_LIBRARY": "같은이름", "SHARE_3_LINK": other,      # 이름이 둘 -> 오류
             "SHARE_4_LIBRARY": "없는 서재", "SHARE_4_LINK": other,     # 없음 -> 오류
-            "SHARE_5_LIBRARY": "9",                                    # 링크 없음 -> 오류
+            "SHARE_10_LIBRARY": "9",                                   # 링크 없음 -> 오류
             "SHARES": "20|%s" % other})                                # 예전 형식도 같이
         cfg = self.a._cfg()
         self.assertEqual([(s["db_type"], s["library_id"], s["line"]) for s in cfg["shares"]],

@@ -44,7 +44,7 @@ LOG_KEEP = 40
 KEEP_OWN_EVENTS = 5        # 공유마다 중계 서버에 남겨 둘 내 소식 수 (오래된 것은 지운다)
 SUB_REFRESH_SEC = 86400    # '받고 있음' 표시를 다시 남기는 간격
 LOOP_TICK = 30
-SHARE_SLOTS = 5          # 설정 화면의 '공유 N' 칸 수 (config_schema의 SHARE_N_* 칸과 맞출 것)
+SHARE_SLOTS = 10         # 설정 화면의 '공유 N' 칸 수 (config_schema의 SHARE_N_* 칸과 맞출 것)
 
 
 def _now_text(ts=None):
@@ -56,7 +56,7 @@ class YumeGdshareNotifyProvider(BaseMetadataProvider):
     name = "구드공 새 책 알림"
     description = ("내 구글 드라이브 공유 라이브러리에 새 책이 오르면, 그 링크로 라이브러리를 만든 사람들의 서재에 "
                    "알리고 자동으로 스캔합니다 (bo-plugin-relay 중계).")
-    version = "1.1.0"
+    version = "1.2.0"
     author = "yume-script"
     is_searchable = False
     admin_only = True   # 스캔을 일으키고 라이브러리 경로를 다루므로 관리자에게만
@@ -97,7 +97,17 @@ class YumeGdshareNotifyProvider(BaseMetadataProvider):
         {"key": "SHARE_4_LINK", "label": "올리기: 공유 4 - 남에게 준 공유 링크", "type": "text", "default": ""},
         {"key": "SHARE_5_LIBRARY", "label": "올리기: 공유 5 - 내 라이브러리", "type": "text", "default": ""},
         {"key": "SHARE_5_LINK", "label": "올리기: 공유 5 - 남에게 준 공유 링크", "type": "text", "default": ""},
-        {"key": "SHARES", "label": "올리기: 공유 더 넣기 (6개 이상일 때만)", "type": "text", "default": "",
+        {"key": "SHARE_6_LIBRARY", "label": "올리기: 공유 6 - 내 라이브러리", "type": "text", "default": ""},
+        {"key": "SHARE_6_LINK", "label": "올리기: 공유 6 - 남에게 준 공유 링크", "type": "text", "default": ""},
+        {"key": "SHARE_7_LIBRARY", "label": "올리기: 공유 7 - 내 라이브러리", "type": "text", "default": ""},
+        {"key": "SHARE_7_LINK", "label": "올리기: 공유 7 - 남에게 준 공유 링크", "type": "text", "default": ""},
+        {"key": "SHARE_8_LIBRARY", "label": "올리기: 공유 8 - 내 라이브러리", "type": "text", "default": ""},
+        {"key": "SHARE_8_LINK", "label": "올리기: 공유 8 - 남에게 준 공유 링크", "type": "text", "default": ""},
+        {"key": "SHARE_9_LIBRARY", "label": "올리기: 공유 9 - 내 라이브러리", "type": "text", "default": ""},
+        {"key": "SHARE_9_LINK", "label": "올리기: 공유 9 - 남에게 준 공유 링크", "type": "text", "default": ""},
+        {"key": "SHARE_10_LIBRARY", "label": "올리기: 공유 10 - 내 라이브러리", "type": "text", "default": ""},
+        {"key": "SHARE_10_LINK", "label": "올리기: 공유 10 - 남에게 준 공유 링크", "type": "text", "default": ""},
+        {"key": "SHARES", "label": "올리기: 공유 더 넣기 (11개 이상일 때만)", "type": "text", "default": "",
          "description": "위 칸으로 모자랄 때만. '라이브러리ID|공유링크'를 ; 로 여러 개, 성인 서재는 'adult:ID|링크'."},
         {"key": "WEBHOOK_NOTIFY", "label": "받았을 때 웹훅으로도 알리기", "type": "checkbox", "default": False,
          "description": "설정의 웹훅 대상(텔레그램·디스코드 등)으로 plugin.yume_gdshare_notify.received 이벤트를 보냅니다."},
